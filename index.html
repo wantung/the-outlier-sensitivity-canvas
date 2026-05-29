@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Outlier Sensitivity Canvas</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts with Outfit and Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+        }
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 380px;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: default;
+        }
+    </style>
+</head>
+<body class="text-slate-900 antialiased selection:bg-rose-100 selection:text-rose-900">
+
+    <!-- Header navigation -->
+    <header class="border-b border-slate-300 bg-white/95 backdrop-blur-md sticky top-0 z-50 px-4 py-4 md:px-8">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-gradient-to-br from-rose-600 to-amber-500 rounded-xl shadow-md shadow-rose-100">
+                    <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight text-slate-950">
+                        Outlier Sensitivity Canvas
+                    </h1>
+                    <p class="text-xs text-slate-800 tracking-wider uppercase font-semibold">Robustness vs. Sensitivity Exploration</p>
+                </div>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="resetData()" class="text-xs font-semibold hover:text-slate-950 text-slate-900 bg-slate-100 hover:bg-slate-250 px-4 py-2.5 rounded-lg border border-slate-300 transition duration-150">
+                    Reset Outlier
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl w-full mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        
+        <!-- Left Side: Interactive Canvas Visualization (8 Columns) -->
+        <div class="lg:col-span-8 space-y-6">
+            
+            <!-- Quick concept banner -->
+            <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <h2 class="text-xl font-bold text-slate-950 mb-2 font-display">Interactive Math Playground</h2>
+                <p class="text-slate-850 text-sm leading-relaxed">
+                    Statistical spread metrics behave very differently under the influence of anomalies. 
+                    <strong class="text-rose-600 font-bold bg-rose-50 px-1 py-0.5 rounded">Drag the glowing Red Outlier point</strong> below horizontally. 
+                    Observe how the Standard Deviation curve flattens instantly, while the Box Plot (IQR) shrugs off the massive disturbance.
+                </p>
+            </div>
+
+            <!-- Main Interactive Canvas Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 md:p-6">
+                <!-- Interactive Canvas Unit -->
+                <div class="canvas-container bg-slate-50 rounded-xl border border-slate-200 overflow-hidden" id="canvas-host">
+                    <canvas id="mathCanvas"></canvas>
+                </div>
+                <div class="flex justify-between items-center mt-3 text-xs text-slate-700 font-bold px-2">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-slate-400"></span> Static Cluster
+                    </span>
+                    <span class="flex items-center gap-1.5 text-rose-600">
+                        <span class="w-3 h-3 rounded-full bg-rose-600 animate-pulse"></span> Draggable Outlier ($x$)
+                    </span>
+                </div>
+            </div>
+
+            <!-- Structural Breakdown Panels -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                
+                <!-- SD Breakdown -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="w-3 h-3 rounded-full bg-indigo-600"></span>
+                        <h3 class="text-sm font-bold font-display uppercase tracking-wider text-slate-950">Standard Deviation ($SD$)</h3>
+                    </div>
+                    <p class="text-sm text-slate-800 leading-relaxed">
+                        Standard Deviation measures spread based on average distance from the mean. Because differences are <strong class="text-slate-950 bg-indigo-50 px-1 py-0.5 rounded">squared</strong>, any outlier pulling away from the mean triggers an <strong class="text-rose-700 bg-rose-50 px-1 py-0.5 rounded">exponential surge</strong> in Standard Deviation, causing the bell curve to immediately warp, flatten, and collapse.
+                    </p>
+                </div>
+
+                <!-- IQR Breakdown -->
+                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="w-3 h-3 rounded-full bg-amber-600"></span>
+                        <h3 class="text-sm font-bold font-display uppercase tracking-wider text-slate-950">Interquartile Range ($IQR$)</h3>
+                    </div>
+                    <p class="text-sm text-slate-800 leading-relaxed">
+                        IQR measures the spread of the <strong class="text-slate-950 bg-amber-50 px-1 py-0.5 rounded">middle 50%</strong> of your dataset. Since it completely ignores the top and bottom 25% of values, it remains <strong class="text-emerald-700 bg-emerald-50 px-1 py-0.5 rounded">absolutely unaffected</strong> by extreme edge deviations. This property makes it exceptionally <strong class="text-emerald-700 font-bold">statistically robust</strong>.
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- Right Side: Real-time Dashboard & Stats (4 Columns) -->
+        <div class="lg:col-span-4 space-y-6">
+            
+            <!-- Real-time metrics card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+                <div>
+                    <h3 class="text-lg font-bold font-display text-slate-950 mb-1">Live Calculations</h3>
+                    <p class="text-xs text-slate-700 font-medium">Recalculating instantly as the outlier point moves.</p>
+                </div>
+
+                <!-- STATS DASHBOARD -->
+                <div class="space-y-4">
+                    
+                    <!-- Mean (Sensitive) -->
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 transition-all duration-300" id="stat-mean">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-800">Mean ($\mu$)</span>
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-100 text-red-800 font-display">Sensitive</span>
+                        </div>
+                        <div class="text-3xl font-bold font-display mt-1 text-slate-950" id="val-mean">0.00</div>
+                    </div>
+
+                    <!-- Median (Robust) -->
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 transition-all duration-300" id="stat-median">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-800">Median</span>
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-display">Robust</span>
+                        </div>
+                        <div class="text-3xl font-bold font-display mt-1 text-slate-950" id="val-median">0.00</div>
+                    </div>
+
+                    <div class="border-t border-slate-200 my-2"></div>
+
+                    <!-- Range (Highly Sensitive) -->
+                    <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 transition-all duration-300" id="stat-range">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-800">Range (Max - Min)</span>
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-100 text-red-800 font-display">Highly Sensitive</span>
+                        </div>
+                        <div class="text-3xl font-bold font-display mt-1 text-slate-950" id="val-range">0.00</div>
+                    </div>
+
+                    <!-- Standard Deviation (Sensitive) -->
+                    <div class="p-3.5 bg-indigo-50/70 rounded-xl border border-indigo-200 transition-all duration-300" id="stat-sd">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-indigo-900">Standard Deviation ($SD$)</span>
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-red-100 text-red-800 font-display">Sensitive</span>
+                        </div>
+                        <div class="text-3xl font-bold font-display mt-1 text-indigo-950" id="val-sd">0.00</div>
+                    </div>
+
+                    <!-- IQR (Highly Robust) -->
+                    <div class="p-3.5 bg-amber-50/70 rounded-xl border border-amber-200 transition-all duration-300" id="stat-iqr">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs font-bold text-amber-900">Interquartile Range ($IQR$)</span>
+                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-display">Highly Robust</span>
+                        </div>
+                        <div class="text-3xl font-bold font-display mt-1 text-amber-950" id="val-iqr">0.00</div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Quick experiment instructions -->
+            <div class="bg-indigo-950 text-white p-5 rounded-2xl shadow-sm space-y-3">
+                <h4 class="font-bold text-sm font-display text-amber-400 tracking-wider uppercase">Visual Insights to Notice:</h4>
+                <ul class="space-y-2 text-xs">
+                    <li class="flex gap-2">
+                        <span class="text-amber-400 font-bold">✦</span>
+                        <span class="text-slate-100">Watch how the box plot's middle orange line (<strong class="text-white">Median</strong>) and width (<strong class="text-white">IQR</strong>) stay absolutely stationary no matter where the outlier goes.</span>
+                    </li>
+                    <li class="flex gap-2">
+                        <span class="text-rose-400 font-bold">✦</span>
+                        <span class="text-slate-100">Watch the indigo <strong class="text-white">Standard Deviation</strong> bell curve broaden into a flat line as you drag the outlier, reflecting extreme uncertainty.</span>
+                    </li>
+                </ul>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Interactive Logic -->
+    <script>
+        const canvas = document.getElementById('mathCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasHost = document.getElementById('canvas-host');
+
+        // Initial cluster data points (relatively tightly clustered)
+        const baseData = [42, 45, 47, 48, 50, 51, 52, 53, 55, 58];
+        let outlierVal = 50.0; // Initial outlier inside the cluster
+
+        // Interactive Tracking Variables
+        let isDragging = false;
+        let dragX = 0;
+
+        // Viewport scale boundaries (dynamic limits to prevent off-screen clipping)
+        let dataMin = 0;
+        let dataMax = 100;
+
+        // Setup resize handling
+        function resizeCanvas() {
+            canvas.width = canvasHost.clientWidth * window.devicePixelRatio;
+            canvas.height = canvasHost.clientHeight * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+            drawAll();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Core Mathematical Functions
+        function calculateStatistics() {
+            // Combine base cluster and outlier
+            const fullDataset = [...baseData, outlierVal].sort((a, b) => a - b);
+            const n = fullDataset.length;
+
+            // 1. Mean
+            const sum = fullDataset.reduce((acc, v) => acc + v, 0);
+            const mean = sum / n;
+
+            // 2. Median
+            let median = 0;
+            const mid = Math.floor(n / 2);
+            if (n % 2 !== 0) {
+                median = fullDataset[mid];
+            } else {
+                median = (fullDataset[mid - 1] + fullDataset[mid]) / 2;
+            }
+
+            // 3. Range
+            const minVal = fullDataset[0];
+            const maxVal = fullDataset[n - 1];
+            const range = maxVal - minVal;
+
+            // 4. Standard Deviation
+            const variance = fullDataset.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / n;
+            const sd = Math.sqrt(variance);
+
+            // 5. Interquartile Range (IQR)
+            const q1Index = Math.floor(n * 0.25);
+            const q3Index = Math.floor(n * 0.75);
+            const q1 = fullDataset[q1Index];
+            const q3 = fullDataset[q3Index];
+            const iqr = q3 - q1;
+
+            return {
+                mean,
+                median,
+                range,
+                sd,
+                q1,
+                q3,
+                iqr,
+                minVal,
+                maxVal,
+                fullDataset
+            };
+        }
+
+        // Auto-scale axis mapping functions based on outlier position
+        function updateScaling(stats) {
+            // Maintain dynamic boundaries so that there's always safe space
+            // on either side of the extreme values.
+            const rawMin = Math.min(25, stats.minVal - 10);
+            const rawMax = Math.max(75, stats.maxVal + 10);
+
+            // Smooth interpolation to prevent jittery visual scale jumps
+            dataMin = dataMin * 0.85 + rawMin * 0.15;
+            dataMax = dataMax * 0.85 + rawMax * 0.15;
+        }
+
+        // Map numerical data point space to coordinate pixels
+        function dataToX(value) {
+            const width = canvas.width / window.devicePixelRatio;
+            const padding = 60; // Left & Right safe padding margins
+            return padding + ((value - dataMin) / (dataMax - dataMin)) * (width - 2 * padding);
+        }
+
+        // Map coordinate pixels back into clean numerical data space
+        function xToData(pixelX) {
+            const width = canvas.width / window.devicePixelRatio;
+            const padding = 60;
+            const percentage = (pixelX - padding) / (width - 2 * padding);
+            return dataMin + percentage * (dataMax - dataMin);
+        }
+
+        // Dynamic styling changes on the dashboard metrics card to emphasize stress
+        function styleDashboardEffects(stats) {
+            document.getElementById('val-mean').textContent = stats.mean.toFixed(2);
+            document.getElementById('val-median').textContent = stats.median.toFixed(2);
+            document.getElementById('val-range').textContent = stats.range.toFixed(2);
+            document.getElementById('val-sd').textContent = stats.sd.toFixed(2);
+            document.getElementById('val-iqr').textContent = stats.iqr.toFixed(2);
+
+            // Emphasize sensitive stats with light visual warning colors if outlier stretches far
+            const distance = Math.abs(outlierVal - 50);
+            const rangeCard = document.getElementById('stat-range');
+            const sdCard = document.getElementById('stat-sd');
+
+            if (distance > 25) {
+                rangeCard.className = "p-3.5 bg-red-50 rounded-xl border border-red-200 transition-all duration-300 shadow-sm";
+                sdCard.className = "p-3.5 bg-indigo-100/70 rounded-xl border border-indigo-200 transition-all duration-300 shadow-sm";
+            } else {
+                rangeCard.className = "p-3.5 bg-slate-50 rounded-xl border border-slate-200 transition-all duration-300";
+                sdCard.className = "p-3.5 bg-indigo-50/70 rounded-xl border border-indigo-200 transition-all duration-300";
+            }
+        }
+
+        // Main Draw Routine
+        function drawAll() {
+            const width = canvas.width / window.devicePixelRatio;
+            const height = canvas.height / window.devicePixelRatio;
+            
+            // Clear Frame
+            ctx.clearRect(0, 0, width, height);
+
+            const stats = calculateStatistics();
+            updateScaling(stats);
+            styleDashboardEffects(stats);
+
+            // --- DRAW AXIS BASE LINE ---
+            const axisY = height - 60;
+            ctx.beginPath();
+            ctx.strokeStyle = '#94a3b8'; // slate-400
+            ctx.lineWidth = 2.5;
+            ctx.moveTo(35, axisY);
+            ctx.lineTo(width - 35, axisY);
+            ctx.stroke();
+
+            // Axis ticks
+            const step = Math.round((dataMax - dataMin) / 10);
+            ctx.font = 'bold 11px sans-serif';
+            ctx.fillStyle = '#334155'; // slate-700
+            ctx.textAlign = 'center';
+
+            for (let i = Math.floor(dataMin); i <= Math.ceil(dataMax); i += step > 0 ? step : 5) {
+                const tickX = dataToX(i);
+                if (tickX > 35 && tickX < width - 35) {
+                    ctx.beginPath();
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.moveTo(tickX, axisY);
+                    ctx.lineTo(tickX, axisY + 6);
+                    ctx.stroke();
+                    ctx.fillText(i, tickX, axisY + 20);
+                }
+            }
+
+            // --- DRAW STANDARD DEVIATION BELL CURVE ---
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(79, 70, 229, 0.85)'; // indigo-600
+            ctx.lineWidth = 3.5;
+            
+            const curveHeight = 110;
+            const curveCenterY = height - 190;
+
+            for (let px = 35; px < width - 35; px += 2) {
+                const dataVal = xToData(px);
+                const exponent = -0.5 * Math.pow((dataVal - stats.mean) / stats.sd, 2);
+                const amplitude = 1 / (stats.sd * Math.sqrt(2 * Math.PI));
+                
+                const plotY = curveCenterY - (amplitude * curveHeight * 12);
+                
+                if (px === 35) {
+                    ctx.moveTo(px, plotY);
+                } else {
+                    ctx.lineTo(px, plotY);
+                }
+            }
+            ctx.stroke();
+
+            // Shading Mean Area
+            ctx.fillStyle = 'rgba(79, 70, 229, 0.05)';
+            ctx.lineTo(width - 35, curveCenterY);
+            ctx.lineTo(35, curveCenterY);
+            ctx.fill();
+
+            // Draw line from mean down to baseline
+            const meanX = dataToX(stats.mean);
+            ctx.beginPath();
+            ctx.strokeStyle = '#4f46e5'; // indigo-600
+            ctx.setLineDash([4, 4]);
+            ctx.moveTo(meanX, curveCenterY - 40);
+            ctx.lineTo(meanX, axisY);
+            ctx.stroke();
+            ctx.setLineDash([]); // Reset line dash
+
+            // Draw mean marker text
+            ctx.fillStyle = '#4f46e5';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText(`Mean: ${stats.mean.toFixed(1)}`, meanX, curveCenterY - 48);
+
+            // --- DRAW BOX & WHISKER PLOT ---
+            const boxY = height - 120;
+            const boxHeight = 24;
+            const q1X = dataToX(stats.q1);
+            const q3X = dataToX(stats.q3);
+            const medianX = dataToX(stats.median);
+            const minX = dataToX(stats.minVal);
+            const maxX = dataToX(stats.maxVal);
+
+            // Whisker range lines
+            ctx.beginPath();
+            ctx.strokeStyle = '#d97706'; // amber-600
+            ctx.lineWidth = 2;
+            ctx.moveTo(minX, boxY);
+            ctx.lineTo(q1X, boxY);
+            ctx.moveTo(q3X, boxY);
+            ctx.lineTo(maxX, boxY);
+            ctx.stroke();
+
+            // Whisker caps
+            ctx.beginPath();
+            ctx.moveTo(minX, boxY - 6);
+            ctx.lineTo(minX, boxY + 6);
+            ctx.moveTo(maxX, boxY - 6);
+            ctx.lineTo(maxX, boxY + 6);
+            ctx.stroke();
+
+            // Box Body
+            ctx.fillStyle = 'rgba(217, 119, 6, 0.1)'; // Amber light fill
+            ctx.fillRect(q1X, boxY - boxHeight / 2, q3X - q1X, boxHeight);
+            
+            ctx.beginPath();
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 2.5;
+            ctx.rect(q1X, boxY - boxHeight / 2, q3X - q1X, boxHeight);
+            ctx.stroke();
+
+            // Median Line in box
+            ctx.beginPath();
+            ctx.strokeStyle = '#b45309'; // Darker amber-700
+            ctx.lineWidth = 4;
+            ctx.moveTo(medianX, boxY - boxHeight / 2);
+            ctx.lineTo(medianX, boxY + boxHeight / 2);
+            ctx.stroke();
+
+            // Label Median
+            ctx.fillStyle = '#b45309';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText(`Median: ${stats.median.toFixed(1)}`, medianX, boxY - boxHeight / 2 - 6);
+
+            // --- DRAW STATIC DATA POINTS (Scatter Plot dots) ---
+            baseData.forEach(pt => {
+                const ptX = dataToX(pt);
+                ctx.beginPath();
+                ctx.fillStyle = 'rgba(71, 85, 105, 0.7)'; // Soft slate gray - slate-600
+                ctx.arc(ptX, axisY, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // --- DRAW DYNAMIC OUTLIER POINT ---
+            const outlierX = dataToX(outlierVal);
+            
+            // Outer pulsing glow
+            ctx.beginPath();
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.3)'; // Rose-500 alpha
+            ctx.arc(outlierX, axisY, 15 + Math.sin(Date.now() / 150) * 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Solid Core
+            ctx.beginPath();
+            ctx.fillStyle = '#f43f5e'; // Rose-500
+            ctx.arc(outlierX, axisY, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            // Text Label
+            ctx.fillStyle = '#e11d48'; // Rose-600
+            ctx.font = 'bold 12px sans-serif';
+            ctx.fillText(`Outlier (${outlierVal.toFixed(0)})`, outlierX, axisY - 16);
+        }
+
+        // Interaction event logic
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            // Translate coordinate click positions on canvas accounting for HD resolution scaling
+            const scaleX = canvas.width / rect.width / window.devicePixelRatio;
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            return (clientX - rect.left) * scaleX;
+        }
+
+        function checkHit(x) {
+            const outlierX = dataToX(outlierVal);
+            // Click range window
+            return Math.abs(x - outlierX) < 25;
+        }
+
+        function startDrag(e) {
+            const mouseX = getMousePos(e);
+            if (checkHit(mouseX)) {
+                isDragging = true;
+                e.preventDefault();
+            }
+        }
+
+        function handleDrag(e) {
+            if (!isDragging) return;
+            const mouseX = getMousePos(e);
+            
+            // Map coordinates into mathematical values
+            let targetVal = xToData(mouseX);
+            
+            // Constraint threshold range to prevent infinite axis runaway
+            targetVal = Math.max(-50, Math.min(150, targetVal));
+            
+            outlierVal = targetVal;
+            drawAll();
+            e.preventDefault();
+        }
+
+        function stopDrag() {
+            isDragging = false;
+        }
+
+        // Setup Event Listeners
+        canvas.addEventListener('mousedown', startDrag);
+        window.addEventListener('mousemove', handleDrag);
+        window.addEventListener('mouseup', stopDrag);
+
+        // Touch alternatives for tablets/mobile screens
+        canvas.addEventListener('touchstart', startDrag);
+        window.addEventListener('touchmove', handleDrag, { passive: false });
+        window.addEventListener('touchend', stopDrag);
+
+        function resetData() {
+            outlierVal = 50.0;
+            drawAll();
+        }
+
+        // Kickoff Application
+        window.onload = function() {
+            resizeCanvas();
+            // Gentle continuous animation render loop to power outlier pulse glow
+            setInterval(drawAll, 50);
+        };
+    </script>
+</body>
+</html>
